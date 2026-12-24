@@ -1,7 +1,7 @@
 ## Interface: 16001
 ## Title: BumperTap
-## Notes: With Steam Input sending the mouse wheel on a bumper tap, the tap acts as the bumper in menus and windows. /bumpertap
+## Notes: With Steam Input sending a targeting key on a bumper tap, the tap acts as the bumper in menus and windows. /bumpertap
 ## Author: MariusNilsenCA
-## Version: 1.0.0
+## Version: v1.0.1
 
 BumperTap.lua

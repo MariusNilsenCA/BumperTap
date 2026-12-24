@@ -6,14 +6,18 @@ Many players use Steam Input so that a **tap** on a bumper targets the next enem
 gives the normal bumper. The problem: in windows and menus (tabs, pages) you then have to hold the
 bumper to use it.
 
-BumperTap fixes that. Set Steam Input so that a bumper tap sends the mouse wheel:
+BumperTap fixes that. While a window or menu uses the bumpers, a tap works as a normal bumper.
+When the window closes, the tap targets again.
 
-- Left bumper tap: **scroll wheel up**
-- Right bumper tap: **scroll wheel down**
+## Setup
 
-Bind the scroll wheel to your targeting in WoW. While a window or menu uses the bumpers, BumperTap
-makes the wheel do what the bumpers do there, so a tap works as a normal bumper. When the window
-closes, the wheel goes back to targeting.
+1. In Steam Input, set each bumper so that a tap sends a keyboard or mouse key, and a hold sends the bumper.
+2. In WoW, bind those keys to targeting:
+   - The left bumper's key to a **Target Previous** action.
+   - The right bumper's key to a **Target Nearest** or **Target Next** action.
+
+BumperTap finds the keys by itself, also after you change your bindings. The scroll wheel always
+counts as wheel up = left bumper, wheel down = right bumper. Controller buttons are not used.
 
 ## Notes
 
@@ -21,9 +25,10 @@ closes, the wheel goes back to targeting.
   not cause "blocked" errors with the Gamepad UI.
 - The game does not allow binding changes in combat. If you open a menu in combat, BumperTap
   switches when combat ends.
-- If the mouse pointer is over a scrollable list, the game can scroll that list instead.
+- If you use the scroll wheel and the mouse pointer is over a scrollable list, the game can scroll
+  that list instead.
 
 ## Commands
 
-- `/bumpertap` shows the current state.
+- `/bumpertap` shows the tap keys it found.
 - `/bumpertap off` and `/bumpertap on` turn it off and on.

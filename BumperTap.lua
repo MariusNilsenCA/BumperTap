@@ -1,21 +1,30 @@
--- BumperTap: with Steam Input sending the mouse wheel on a bumper tap (left bumper = wheel up,
--- right bumper = wheel down) and the bumper itself on a hold, a tap acts as the bumper while a
--- window or menu has bound the bumpers (tabs, pages ...), and as your wheel binding (targeting) otherwise.
+-- BumperTap: with Steam Input sending a key on a bumper tap (bound to targeting in WoW) and the
+-- bumper itself on a hold, a tap acts as the bumper while a window or menu has bound the bumpers
+-- (tabs, pages ...), and targets otherwise.
+--
+-- The tap keys are found by themselves: every key (not a controller button) bound to targeting.
+-- "Previous" targeting goes with the left bumper, "nearest"/"next" with the right; the scroll wheel
+-- always goes wheel up = left, wheel down = right.
 --
 -- How: while the Gamepad UI has more than its core bindings up (a window's), the bumpers' current
--- binding is copied onto the wheel (an override, ours). Only bindings are read and set: none of
+-- binding is copied onto those keys (an override, ours). Only bindings are read and set: none of
 -- Blizzard's code is run or written, so the Gamepad UI stays untainted. Bindings can't change in
 -- combat: then it catches up after combat.
 
-local PAIRS = {
-	{ wheel = "MOUSEWHEELUP", bumper = "PADLSHOULDER" },
-	{ wheel = "MOUSEWHEELDOWN", bumper = "PADRSHOULDER" },
+local LEFT, RIGHT = "PADLSHOULDER", "PADRSHOULDER"
+local ACTIONS = {
+	TARGETPREVIOUSENEMY = LEFT, TARGETPREVIOUSENEMYPLAYER = LEFT, TARGETPREVIOUSFRIEND = LEFT,
+	TARGETPREVIOUSFRIENDPLAYER = LEFT, TARGETPREVIOUSANY = LEFT,
+	TARGETNEARESTENEMY = RIGHT, TARGETNEARESTENEMYPLAYER = RIGHT, TARGETNEARESTFRIEND = RIGHT,
+	TARGETNEARESTFRIENDPLAYER = RIGHT, TARGETNEARESTANY = RIGHT,
 }
+local WHEEL = { MOUSEWHEELUP = LEFT, MOUSEWHEELDOWN = RIGHT }
 
 local owner = CreateFrame("Frame")
-local current = {}       -- wheel -> the action copied onto it (nil: none, the wheel's own binding)
+local taps = {}          -- key -> the bumper it stands for (found from your bindings)
+local current = {}       -- key -> the action copied onto it (none: the key's own binding)
 local enabled = true
-local debug = false         -- (true: a chat line on each switch)
+local debug = false      -- (true: a chat line on each switch)
 
 local function Manager()
 	local util = _G.GamepadSharedUtility
@@ -37,30 +46,58 @@ local function MenuUp()
 	return not core
 end
 
+-- the tap keys: read while none of ours is set, so they're your own bindings
+local function FindTaps()
+	local found = {}
+	for action, bumper in pairs(ACTIONS) do
+		local keys = { GetBindingKey(action) }
+		for _, key in ipairs(keys) do
+			if type(key) == "string" and not key:find("PAD", 1, true) then
+				local base = key:match("([^%-]+)$")      -- (the wheel with a modifier is still the wheel)
+				found[key] = WHEEL[base] or bumper
+			end
+		end
+	end
+	taps = found
+end
+
+local function Same(a, b)
+	for k, v in pairs(a) do if b[k] ~= v then return false end end
+	for k, v in pairs(b) do if a[k] ~= v then return false end end
+	return true
+end
+
+local function Say(menu)
+	if not debug then return end
+	local parts = {}
+	for key, action in pairs(current) do parts[#parts + 1] = key .. " = " .. action end
+	print("|cffe6b85cBumperTap|r menu " .. tostring(menu) .. ": " .. (#parts > 0 and table.concat(parts, ", ") or "nothing copied"))
+end
+
 local function Sync()
 	if InCombatLockdown() then return end
 	local menu = enabled and MenuUp()
-	local want = {}
-	if menu then
-		for _, p in ipairs(PAIRS) do
-			local action = GetBindingAction(p.bumper, true)
-			if action and action ~= "" then want[p.wheel] = action end
+	if not menu then
+		if next(current) then
+			ClearOverrideBindings(owner)
+			current = {}
+			Say(menu)
 		end
+		FindTaps()
+		return
 	end
-	local changed = false
-	for _, p in ipairs(PAIRS) do
-		if want[p.wheel] ~= current[p.wheel] then changed = true end
+	local want = {}
+	for key, bumper in pairs(taps) do
+		local action = GetBindingAction(bumper, true)
+		if action and action ~= "" then want[key] = action end
 	end
-	if not changed then return end
+	if Same(want, current) then return end
 	ClearOverrideBindings(owner)
-	for wheel, action in pairs(want) do
-		SetOverrideBinding(owner, true, wheel, action)
+	for key, action in pairs(want) do
+		SetOverrideBinding(owner, true, key, action)
 	end
 	current = want
-	if debug then
-		print(("|cffe6b85cBumperTap|r menu %s: wheel up %s, wheel down %s"):format(tostring(menu),
-			tostring(want.MOUSEWHEELUP), tostring(want.MOUSEWHEELDOWN)))
-	end
+	Say(menu)
 end
 
 local wait = 0
@@ -79,14 +116,12 @@ SlashCmdList.BUMPERTAP = function(msg)
 	if msg == "on" or msg == "off" then
 		enabled = msg == "on"
 		Sync()
+	elseif msg == "debug" then
+		debug = not debug
 	end
-	local mgr = Manager()
-	print("|cffe6b85cBumperTap|r manager " .. type(mgr) .. ", field " .. tostring(type(mgr) == "table" and mgr.currentCoreBindingActive)
-		.. ", stack " .. tostring(type(mgr) == "table" and type(mgr.bindingSetStack) == "table" and #mgr.bindingSetStack)
-		.. ", gamepad UI " .. tostring(InputUtil and InputUtil.IsGamepadUIEnabled and InputUtil.IsGamepadUIEnabled())
-		.. ", bumpers " .. tostring(GetBindingAction("PADLSHOULDER", true)) .. " / " .. tostring(GetBindingAction("PADRSHOULDER", true)))
-	print(("|cffe6b85cBumperTap|r %s. Menu bindings up: %s. Wheel up: %s, wheel down: %s."):format(
-		enabled and "on" or "off", tostring(MenuUp()),
-		tostring(current.MOUSEWHEELUP or GetBindingAction("MOUSEWHEELUP", true)),
-		tostring(current.MOUSEWHEELDOWN or GetBindingAction("MOUSEWHEELDOWN", true))))
+	local list = {}
+	for key, bumper in pairs(taps) do list[#list + 1] = key .. " (" .. (bumper == LEFT and "left" or "right") .. ")" end
+	table.sort(list)
+	print(("|cffe6b85cBumperTap|r %s. Tap keys found: %s. Menu up: %s."):format(enabled and "on" or "off",
+		#list > 0 and table.concat(list, ", ") or "none (bind a key to targeting)", tostring(MenuUp())))
 end
