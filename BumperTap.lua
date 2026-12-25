@@ -74,9 +74,30 @@ local function Say(menu)
 	print("|cffe6b85cBumperTap|r menu " .. tostring(menu) .. ": " .. (#parts > 0 and table.concat(parts, ", ") or "nothing copied"))
 end
 
+-- Forever Dungeon Journal reads the controller's bumpers itself (not through bindings), so there is
+-- no binding to copy: while its window is open, a tap clicks a button of ours that turns its tabs as
+-- its own bumper press does (its GamePadPress).
+local function DungeonJournal()
+	local f = _G.ForeverDungeonJournalFrame
+	local ns = _G.ForeverDungeonJournal_NS
+	return f and f:IsShown() and type(ns) == "table" and type(ns.GamePadPress) == "function" and ns or nil
+end
+local journalAction = {}
+for _, bumper in ipairs({ LEFT, RIGHT }) do
+	local name = "BumperTapJournal" .. (bumper == LEFT and "Left" or "Right")
+	local b = CreateFrame("Button", name, UIParent)
+	b:RegisterForClicks("AnyDown")
+	b:SetScript("OnClick", function()
+		local ns = DungeonJournal()
+		if ns then pcall(ns.GamePadPress, bumper) end
+	end)
+	journalAction[bumper] = "CLICK " .. name .. ":LeftButton"
+end
+
 local function Sync()
 	if InCombatLockdown() then return end
-	local menu = enabled and MenuUp()
+	local journal = enabled and DungeonJournal()
+	local menu = enabled and (journal or MenuUp())
 	if not menu then
 		if next(current) then
 			ClearOverrideBindings(owner)
@@ -88,7 +109,7 @@ local function Sync()
 	end
 	local want = {}
 	for key, bumper in pairs(taps) do
-		local action = GetBindingAction(bumper, true)
+		local action = journal and journalAction[bumper] or GetBindingAction(bumper, true)
 		if action and action ~= "" then want[key] = action end
 	end
 	if Same(want, current) then return end

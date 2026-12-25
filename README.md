@@ -26,7 +26,9 @@ counts as wheel up = left bumper, wheel down = right bumper. Controller buttons 
 - The game does not allow binding changes in combat. If you open a menu in combat, BumperTap
   switches when combat ends.
 - If you use the scroll wheel and the mouse pointer is over a scrollable list, the game can scroll
-  that list instead.
+  that list instead. On a Steam Deck, keyboard keys are more reliable than the scroll wheel.
+- Forever Dungeon Journal reads the controller's bumpers itself. While its window is open, a tap
+  turns its tabs the same way.
 
 ## Commands
 
