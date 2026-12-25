@@ -74,30 +74,46 @@ local function Say(menu)
 	print("|cffe6b85cBumperTap|r menu " .. tostring(menu) .. ": " .. (#parts > 0 and table.concat(parts, ", ") or "nothing copied"))
 end
 
--- Forever Dungeon Journal reads the controller's bumpers itself (not through bindings), so there is
--- no binding to copy: while its window is open, a tap clicks a button of ours that turns its tabs as
--- its own bumper press does (its GamePadPress).
-local function DungeonJournal()
+-- Some addon windows read the controller's bumpers themselves (not through bindings), so there is
+-- no binding to copy. While one is open, a tap clicks a button of ours that hands it the bumper
+-- press as the controller would:
+--   Forever Dungeon Journal: its GamePadPress (turns its tabs)
+--   Controller Companion's wheel: its frame's own controller press and release scripts (pages)
+local PAD_FRAMES = { "ControllerCompanionWheel" }
+
+local function PadTarget()
 	local f = _G.ForeverDungeonJournalFrame
 	local ns = _G.ForeverDungeonJournal_NS
-	return f and f:IsShown() and type(ns) == "table" and type(ns.GamePadPress) == "function" and ns or nil
+	if f and f:IsShown() and type(ns) == "table" and type(ns.GamePadPress) == "function" then
+		return function(bumper) ns.GamePadPress(bumper) end
+	end
+	for _, name in ipairs(PAD_FRAMES) do
+		local frame = _G[name]
+		if type(frame) == "table" and frame.IsVisible and frame:IsVisible() and frame:GetScript("OnGamePadButtonDown") then
+			return function(bumper)
+				frame:GetScript("OnGamePadButtonDown")(frame, bumper)
+				local up = frame:GetScript("OnGamePadButtonUp")
+				if up then up(frame, bumper) end
+			end
+		end
+	end
 end
-local journalAction = {}
+local padAction = {}
 for _, bumper in ipairs({ LEFT, RIGHT }) do
-	local name = "BumperTapJournal" .. (bumper == LEFT and "Left" or "Right")
+	local name = "BumperTapPad" .. (bumper == LEFT and "Left" or "Right")
 	local b = CreateFrame("Button", name, UIParent)
 	b:RegisterForClicks("AnyDown")
 	b:SetScript("OnClick", function()
-		local ns = DungeonJournal()
-		if ns then pcall(ns.GamePadPress, bumper) end
+		local press = PadTarget()
+		if press then pcall(press, bumper) end
 	end)
-	journalAction[bumper] = "CLICK " .. name .. ":LeftButton"
+	padAction[bumper] = "CLICK " .. name .. ":LeftButton"
 end
 
 local function Sync()
 	if InCombatLockdown() then return end
-	local journal = enabled and DungeonJournal()
-	local menu = enabled and (journal or MenuUp())
+	local pad = enabled and PadTarget() ~= nil
+	local menu = enabled and (pad or MenuUp())
 	if not menu then
 		if next(current) then
 			ClearOverrideBindings(owner)
@@ -109,7 +125,7 @@ local function Sync()
 	end
 	local want = {}
 	for key, bumper in pairs(taps) do
-		local action = journal and journalAction[bumper] or GetBindingAction(bumper, true)
+		local action = pad and padAction[bumper] or GetBindingAction(bumper, true)
 		if action and action ~= "" then want[key] = action end
 	end
 	if Same(want, current) then return end
