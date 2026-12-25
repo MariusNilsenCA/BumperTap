@@ -28,7 +28,7 @@ counts as wheel up = left bumper, wheel down = right bumper. Controller buttons 
 - If you use the scroll wheel and the mouse pointer is over a scrollable list, the game can scroll
   that list instead. On a Steam Deck, keyboard keys are more reliable than the scroll wheel.
 - Forever Dungeon Journal reads the controller's bumpers itself. While its window is open, a tap
-  turns its tabs the same way. Controller Companion's wheel too: a tap turns its pages.
+  turns its tabs the same way. Controller Companion's wheel too: a tap turns its pages. And its auction house window: a tap turns its tabs.
 - In combat the game does not allow binding changes, so taps on those windows target as usual.
 
 ## Commands

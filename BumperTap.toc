@@ -2,6 +2,6 @@
 ## Title: BumperTap
 ## Notes: With Steam Input sending a targeting key on a bumper tap, the tap acts as the bumper in menus and windows. /bumpertap
 ## Author: MariusNilsenCA
-## Version: v1.0.3
+## Version: v1.0.4
 
 BumperTap.lua

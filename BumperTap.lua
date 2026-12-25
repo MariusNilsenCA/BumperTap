@@ -79,7 +79,7 @@ end
 -- press as the controller would:
 --   Forever Dungeon Journal: its GamePadPress (turns its tabs)
 --   Controller Companion's wheel: its frame's own controller press and release scripts (pages)
-local PAD_FRAMES = { "ControllerCompanionWheel" }
+local PAD_FRAMES = { "ControllerCompanionWheel", "ControllerCompanionAuctionWindow" }
 
 local function PadTarget()
 	local f = _G.ForeverDungeonJournalFrame
